@@ -31,12 +31,7 @@
                                 "attribute_alias": "project__LABEL"
                             },
                             {
-                                "attribute_alias": "composer_json",
-                                "input_widget": {
-                                    "widget_type": "Input",
-                                    "height": 1,
-                                    "width": 1
-                                }
+                                "attribute_alias": "prototype_file"
                             }
                         ],
                         "sorters": [
@@ -55,6 +50,9 @@
                             },
                             {
                                 "attribute_alias": "project__LABEL"
+                            },
+                            {
+                                "attribute_alias": "prototype_file"
                             },
                             {
                                 "caption": "Builds",

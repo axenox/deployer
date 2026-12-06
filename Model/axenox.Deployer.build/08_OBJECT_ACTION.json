@@ -173,10 +173,6 @@
                                                     {
                                                         "attribute_alias": "name",
                                                         "hidden": true
-                                                    },
-                                                    {
-                                                        "attribute_alias": "composer_json",
-                                                        "hidden": true
                                                     }
                                                 ]
                                             }
@@ -203,19 +199,6 @@
                                             "widget_type": "InputText",
                                             "width": "max",
                                             "height": 8
-                                        }
-                                    ]
-                                },
-                                {
-                                    "caption": "Composer.json (preview)",
-                                    "widgets": [
-                                        {
-                                            "attribute_alias": "build_variant__composer_json",
-                                            "height": "100%",
-                                            "width": "max",
-                                            "hide_caption": true,
-                                            "disabled": true,
-                                            "value": "=variant_selector!composer_json"
                                         }
                                     ]
                                 }
@@ -405,10 +388,6 @@
                                                     {
                                                         "attribute_alias": "name",
                                                         "hidden": true
-                                                    },
-                                                    {
-                                                        "attribute_alias": "composer_json",
-                                                        "hidden": true
                                                     }
                                                 ]
                                             }
@@ -457,19 +436,6 @@
                                         {
                                             "attribute_alias": "comment",
                                             "width": "max"
-                                        }
-                                    ]
-                                },
-                                {
-                                    "caption": "Composer.json (preview)",
-                                    "widgets": [
-                                        {
-                                            "attribute_alias": "build_variant__composer_json",
-                                            "height": "100%",
-                                            "width": "max",
-                                            "hide_caption": true,
-                                            "disabled": true,
-                                            "value": "=variant_selector!composer_json"
                                         }
                                     ]
                                 }

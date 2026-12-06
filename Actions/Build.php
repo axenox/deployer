@@ -6,32 +6,30 @@ use exface\Core\CommonLogic\AbstractActionDeferred;
 use exface\Core\CommonLogic\UxonObject;
 use exface\Core\DataTypes\HexadecimalNumberDataType;
 use exface\Core\DataTypes\SortingDirectionsDataType;
-use exface\Core\DataTypes\StringDataType;
+use axenox\Deployer\Common\Pipelines\BuildResult;
+use axenox\Deployer\Common\Pipelines\BuildTask;
+use axenox\Deployer\Common\Pipelines\Build\BuildPackageBom;
+use axenox\Deployer\Factories\PipelineFactory;
+use axenox\Deployer\Interfaces\BuildPipelineInterface;
+use axenox\Deployer\Pipelines\Build\ComposerInstall;
 use exface\Core\Exceptions\Actions\ActionRuntimeError;
 use exface\Core\Interfaces\DataSources\DataTransactionInterface;
 use exface\Core\Interfaces\Tasks\TaskInterface;
 use exface\Core\Interfaces\Actions\iCanBeCalledFromCLI;
 use exface\Core\Interfaces\DataSheets\DataSheetInterface;
-use axenox\Deployer\DataTypes\BuildRecipeDataType;
 use exface\Core\CommonLogic\Actions\ServiceParameter;
 use exface\Core\Interfaces\Actions\iCreateData;
 use exface\Core\Exceptions\Actions\ActionInputMissingError;
 use exface\Core\Factories\DataSheetFactory;
 use exface\Core\DataTypes\ComparatorDataType;
-use exface\Core\CommonLogic\Filemanager;
-use Symfony\Component\Process\Process;
 use axenox\Deployer\Actions\Traits\BuildProjectTrait;
 use exface\Core\Interfaces\Tasks\ResultMessageStreamInterface;
 use exface\Core\Exceptions\InvalidArgumentException;
 use exface\Core\Exceptions\Actions\ActionInputError;
 use exface\Core\Factories\ActionFactory;
 use exface\Core\Factories\TaskFactory;
-use axenox\PackageManager\Common\LicenseBOM\BOMPackage;
 use axenox\PackageManager\Common\LicenseBOM\Format\JsonBOM;
 use axenox\PackageManager\Common\LicenseBOM\LicenseBOM;
-use axenox\PackageManager\Common\LicenseBOM\LocalVendorBOM;
-use axenox\PackageManager\Common\LicenseBOM\ComposerBOM;
-use axenox\PackageManager\Common\LicenseBOM\IncludesBOM;
 use GuzzleHttp\ClientInterface;
 use exface\Core\DataTypes\JsonDataType;
 
@@ -129,9 +127,7 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
                 'comment' => $this->getComment($task),
                 'notes' => $this->getNotes($task),
                 'php_version' => $this->getBuildData($task, 'php_version', 'php', BuildablePhpVersionDataType::getRuntimeVersion()),
-                'build_variant' => $this->getBuildVariantData($task, 'uid'),
-                'composer_json' => $this->getComposerJson($task),
-                'composer_auth_json' => $this->getBuildVariantData($task, 'composer_auth_json')
+                'build_variant' => $this->getBuildVariantData($task, 'uid')
             ]);
         }
         
@@ -164,88 +160,69 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
         // Create build entry and mark it as "in progress"
         $buildData->setCellValue('status', 0, 50);
         $buildData->setCellValue('name', 0, $buildName);
+        $buildData->setCellValue('comment', 0, $this->getComment($task));
+        $buildData->setCellValue('notes', 0, $this->getNotes($task));
         // Do not use the transaction to force force creating a separate one for this operation.
         $buildData->dataCreate(false);
         
         try {
-            // Prepare project folder and deployer task file
-            $projectFolder = $this->prepareDeployerProjectFolder($task);
-            $buildTask = $this->prepareDeployerTask($task, $projectFolder, $buildName);
-            
-            $composerJson = $this->createComposerJson($task, $projectFolder);
-            $buildData->setCellValue('composer_json', 0, $composerJson);
-            
-            $composerAuthJson = $this->createComposerAuthJson($task, $projectFolder);
-            $buildData->setCellValue('composer_auth_json', 0, $composerAuthJson);
-            
-            $buildData->setCellValue('comment', 0, $this->getComment($task));
-            $buildData->setCellValue('notes', 0, $this->getNotes($task));
-            
-            // run the deployer task via CLI
-            if (getcwd() !== $this->getBasePath()) {
-                chdir($this->getBasePath());
+            $prototype = $this->getBuildVariantData($task, 'prototype_file');
+            if (! $prototype) {
+                throw new ActionInputError($this, 'This build variant must be migrated to a supported build pipeline.');
             }
-            $cmd = 'vendor' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . "dep {$buildTask}";
-            
-            $seconds = time();
-            
-            $environmentVars = $this->getCmdEnvironmentVars($projectFolder);
-
-            // Remove any stale build package BOM before starting the build
-            $packageBomPath = $this->getBasePath() . $projectFolder . DIRECTORY_SEPARATOR . 'package_bom.json';
-            if (is_file($packageBomPath) && ! unlink($packageBomPath)) {
-                throw new ActionRuntimeError($this, 'Cannot remove a stale build package BOM: ' . $packageBomPath);
+            $config = $this->getBuildVariantData($task, 'config_uxon');
+            $pipeline = PipelineFactory::createPipelineFromUxon(
+                $this->getWorkbench(), $prototype, PipelineFactory::decodeConfiguration($config), BuildPipelineInterface::class
+            );
+            if ($pipeline instanceof ComposerInstall) {
+                $auth = $this->getApp()->getConfig()->getOption('COMPOSER.AUTH');
+                $pipeline->useDefaultComposerAuth($auth instanceof UxonObject ? $auth : new UxonObject((array) $auth));
             }
-            
-            $process = Process::fromShellCommandline($cmd, null, $environmentVars, null, $this->getTimeout());
-            $process->start();
-            foreach ($process as $msg) {
-                // Live output
-                yield $msg;
-                // Save to log
+            $phpVersion = $this->getBuildData($task, 'php_version', 'php');
+            $buildTask = new BuildTask(
+                $buildData->getCellValue('uid', 0),
+                $this->getVersion($task),
+                $buildName,
+                $this->getBasePath() . $this->getProjectFolderRelativePath($task)
+                    . DIRECTORY_SEPARATOR . $this->getFolderNameForBuilds(),
+                $phpVersion ? BuildablePhpVersionDataType::getExecutable($phpVersion, $this->getWorkbench()) : 'php',
+                $this->getComment($task),
+                $this->getNotes($task),
+                $this->getPreviousSuccessfulLock($task),
+                $this->getProjectData($task, 'licenses_config')
+            );
+            $execution = $pipeline->run($buildTask);
+            foreach ($execution as $msg) {
                 $log .= $msg;
-                // Save current log to DB
                 $buildData->setCellValue('log', 0, $log);
                 $buildData->dataUpdate(false);
+                yield $msg;
             }
-            
-            if ($process->isSuccessful() === false) {
-                $buildData->setCellValue('status', 0, 90); // failed
-                $msg = '✘ FAILED building ' . $buildName . '.';
-            } else {
-                $buildData->setCellValue('status', 0, 99); // completed
-                $seconds = time() - $seconds;
-                $msg = '✔ SUCCEEDED building ' . $buildName . ' in ' . $seconds . ' seconds.';
+            $outcome = $execution->getReturn();
+            if (! $outcome instanceof BuildResult) {
+                throw new ActionRuntimeError($this, 'Build pipeline returned an invalid result.');
             }
-            $buildData->dataUpdate(false);
-            
-            $composerLockPath = $this->getBasePath() . $projectFolder . DIRECTORY_SEPARATOR . 'composer.lock';
-            if (file_exists($composerLockPath)) {
-                $buildData->setCellValue('composer_lock', 0, file_get_contents($composerLockPath));
+            if ($outcome->getComposerLock() !== null) {
+                $buildData->setCellValue('composer_lock', 0, $outcome->getComposerLock());
             }
-
-            // Read the build package BOM if the build was successful
-            if ($process->isSuccessful() && is_file($packageBomPath)) {
-                $buildData->setCellValue('package_bom', 0, $this->buildPackageBom($packageBomPath));
+            if ($outcome->getPackages() !== []) {
+                $buildData->setCellValue('package_bom', 0, $this->encodePackageBom($outcome->getPackages()));
             }
-            
-            // Delete temporary files
-            $this->cleanupFiles($projectFolder);
-            
-            // Send success/failure message
-            yield $msg;
+            $status = $outcome->getStatus();
+            $msg = ($status === 99 ? '✔ SUCCEEDED' : '✘ FAILED') . ' building ' . $buildName . '.' . PHP_EOL;
+            $buildData->setCellValue('status', 0, $status);
             $log .= $msg;
-            
             $buildData->setCellValue('log', 0, $log);
-            
-            // Update build entry's state and save log to data source
             $buildData->dataUpdate(false);
+            yield $msg;
         } catch (\Throwable $e) {
-            $log .= PHP_EOL . '✘ ERRROR: ' . $e->getMessage() . ' in ' . $e->getFile() . ' on line ' . $e->getLine();
+            $msg = PHP_EOL . '✘ ERROR: ' . $e->getMessage() . PHP_EOL;
+            $log .= $msg;
             $buildData->setCellValue('log', 0, $log);
             $buildData->setCellValue('status', 0, 90); // failed
             $this->getWorkbench()->getLogger()->logException($e);
             $buildData->dataUpdate(false);
+            yield $msg;
         }
 
         if ((int) $buildData->getCellValue('status', 0) === 99) {
@@ -288,45 +265,9 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
      * @param ClientInterface|null $client HTTP transport for remote license sources.
      * @return LicenseBOM
      */
-     public static function buildRecipeBom(string $projectPath, ?string $projectLicensesJson = null, ?ClientInterface $client = null) : LicenseBOM
+    public static function buildRecipeBom(string $projectPath, ?string $projectLicensesJson = null, ?ClientInterface $client = null) : LicenseBOM
     {
-        $vendorPath = $projectPath . DIRECTORY_SEPARATOR . 'vendor';
-        $licensePath = $vendorPath . DIRECTORY_SEPARATOR . 'licenses.json';
-        $bom = new LocalVendorBOM($vendorPath, $client);
-        if (is_file($licensePath)) {
-            $data = JsonDataType::decodeJson(file_get_contents($licensePath));
-            if (! is_array($data['packages'] ?? null)) {
-                throw new InvalidArgumentException('Build package BOM must contain a packages array.');
-            }
-            $bom->merge(new LicenseBOM($data));
-        } else {
-            $bom->merge(new ComposerBOM($projectPath . DIRECTORY_SEPARATOR . 'composer.lock'));
-            $bundleUrns = [];
-            foreach ($bom->getPackages() as $package) {
-                $bundleUrns[$package->getName()] = $package->getUrn();
-            }
-            foreach (glob($vendorPath . '/*/*/includes.json') as $include) {
-                $bundleName = basename(dirname($include, 2)) . '/' . basename(dirname($include));
-                $bom->merge(new IncludesBOM($include, $vendorPath, $bundleUrns[$bundleName] ?? null));
-            }
-            $licensesPath = $projectPath . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'Licenses.config.json';
-            if (is_file($licensesPath)) {
-                $bom->merge(new IncludesBOM($licensesPath, $vendorPath));
-            }
-        }
-        if ($projectLicensesJson !== null && trim($projectLicensesJson) !== '') {
-            $configuration = UxonObject::fromJson($projectLicensesJson)->toArray();
-            $projectBom = new LicenseBOM();
-            $projectBom->setLicenses($configuration['licenses'] ?? []);
-            foreach ($configuration['packages'] ?? (isset($configuration[0]) ? $configuration : []) as $package) {
-                $configuredPackage = new BOMPackage();
-                $configuredPackage->importUxonObject(new UxonObject(BOMPackage::normalizeArray($package)));
-                $projectBom->addPackage($configuredPackage);
-            }
-            $bom->merge($projectBom);
-        }
-        $bom->enrich();
-        return $bom;
+        return BuildPackageBom::capture($projectPath, $projectLicensesJson, $client);
     }
 
     /**
@@ -345,7 +286,12 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
         if ($json === false) {
             throw new ActionRuntimeError($this, 'Cannot read the build package BOM: ' . $filePath);
         }
-        $data = JsonDataType::decodeJson($json);
+        return $this->encodePackageBom(JsonDataType::decodeJson($json));
+    }
+
+    /** Validate and compact the inventory reported by the build pipeline. */
+    protected function encodePackageBom(array $data): string
+    {
         if (! is_array($data['packages'] ?? null)) {
             throw new InvalidArgumentException('Build package BOM must contain a packages array.');
         }
@@ -373,11 +319,10 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
             $ds = DataSheetFactory::createFromObjectIdOrAlias($this->getWorkbench(), 'axenox.Deployer.project');
             $ds->getColumns()->addMultiple([
                 'alias',
-                'build_recipe',
-                'build_recipe_custom_path',
                 'licenses_config'
             ]);
 
+            $projectUid = $projectAlias = null;
             if ($task->hasParameter('project')) {
                 $projectAlias = $task->getParameter('project');
                 $ds->getFilters()->addConditionFromString('alias', $projectAlias, ComparatorDataType::EQUALS);
@@ -436,8 +381,8 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
                 'uid',
                 'project',
                 'name',
-                'composer_json',
-                'composer_auth_json'
+                'prototype_file',
+                'config_uxon'
             ]);
             $ds->getFilters()->addConditionFromString('project', $projectUid, ComparatorDataType::EQUALS);
             if (HexadecimalNumberDataType::isHexNumber($buildVariant)) {
@@ -454,110 +399,16 @@ class Build extends AbstractActionDeferred implements iCanBeCalledFromCLI, iCrea
         return $this->buildVariantData->getCellValue($buildVariantAttributeAlias, 0);
     }
     
-    /**
-     * Returns the path to the deployer recipe file relative to the base installation folder.
-     * 
-     * E.g. for built-in recipes it's "vendor/axenox/deployer/Recipes..."
-     * 
-     * @param TaskInterface $task
-     * @return string
-     */
-    protected function getBuildRecipeFile(TaskInterface $task): string
+    /** Read the most recent successful lock from this variant for the optional Composer workaround. */
+    protected function getPreviousSuccessfulLock(TaskInterface $task): ?string
     {
-        $recipe = $this->getProjectData($task, 'build_recipe');
-        
-        switch ($recipe) {
-            case BuildRecipeDataType::CUSTOM_BUILD:
-                return $this->getProjectData($task, 'build_recipe_custom_path');
-            default:
-                if ($recipe === BuildRecipeDataType::COMPOSER_INSTALL_WITH_ASSET_FIX) {
-                    $recipe = BuildRecipeDataType::COMPOSER_INSTALL;
-                }
-                $recipiesBasePath = Filemanager::FOLDER_NAME_VENDOR . DIRECTORY_SEPARATOR . $this->getApp()->getDirectory() . DIRECTORY_SEPARATOR . 'Recipes' . DIRECTORY_SEPARATOR . 'Build' . DIRECTORY_SEPARATOR;
-                return $recipiesBasePath . $recipe . '.php';
-        }
-    }
-    
-    /**
-     * Generates a deployer task file named `build.php` and returns the CLI arguments to run the actual build command.
-     * 
-     * @param TaskInterface $task
-     * @param string $buildFolder
-     * @param string $buildName
-     * @return string
-     */
-    protected function prepareDeployerTask(TaskInterface $task, string $buildFolder, string $buildName) : string
-    {
-        $slash = DIRECTORY_SEPARATOR;
-        $builds_archives_path = $slash . $this->getFolderNameForBuilds();
-
-        // Get deployer recipe file path
-        $recipePath = $this->getBuildRecipeFile($task);
-        $deployerTaskName = basename($recipePath, '.php');
-        
-        // Get the PHP path from the PHP version
-        if ($phpVersion = $this->getBuildData($task, 'php_version', 'php')) {
-            $phpPath = BuildablePhpVersionDataType::getExecutable($phpVersion, $this->getWorkbench());
-        } else {
-            $phpPath = 'php';  
-        }
-        $projectLicensesJson = var_export($this->getProjectData($task, 'licenses_config'), true);
-        
-        $content = <<<PHP
-<?php
-namespace Deployer;
-
-require 'vendor/autoload.php';
-require 'vendor/deployer/deployer/recipe/common.php';
-
-set('release_name', '{$buildName}');
-
-// === Path definitions ===
-set('builds_archives_path', __DIR__ . '{$builds_archives_path}');
-set('php_executable', '{$phpPath}');
-set('project_licenses_config', {$projectLicensesJson});
-
-require '{$recipePath}';
-
-PHP;
-        // Save to file
-        $content_php = fopen($this->getWorkbench()->filemanager()->getPathToBaseFolder() . $slash . $buildFolder . $slash . 'build.php', 'w');
-        fwrite($content_php, $content);
-        fclose($content_php);
-        
-        // Return the deployer CLI parameters to run the task
-        return "-f=\"{$buildFolder}{$slash}build.php\" {$deployerTaskName}";
-    }
-    
-    /**
-     * Prepares the folder structure needed to run the deployer command and 
-     * returns it's path relative to workbench installation root.
-     * 
-     * ```
-     * project_folder
-     * - builds
-     * 
-     * ```
-     * 
-     * @param TaskInterface $task
-     * @return string
-     */
-    protected function prepareDeployerProjectFolder(TaskInterface $task) : string
-    {
-        $projectFolder = $this->getProjectFolderRelativePath($task);
-        $basePath = $this->getBasePath();
-        
-        // Make sure, folder project/builds exists
-        $buildsFolderPath = $projectFolder 
-            . DIRECTORY_SEPARATOR . $this->getFolderNameForBuilds();
-        Filemanager::pathConstruct($basePath . $buildsFolderPath);
-        
-        // copy current composer.phar to project folder, so it can be used for composer commands.
-        if (file_exists($this->getBasePath() . 'composer.phar')) {
-            $this->getWorkbench()->filemanager()->copyFile($this->getBasePath() . 'composer.phar', $this->getBasePath() . $projectFolder . DIRECTORY_SEPARATOR . 'composer.phar');
-        }
-        
-        return $projectFolder;
+        $data = DataSheetFactory::createFromObjectIdOrAlias($this->getWorkbench(), 'axenox.Deployer.build');
+        $data->getFilters()->addConditionFromString('build_variant', $this->getBuildVariantData($task, 'uid'), ComparatorDataType::EQUALS);
+        $data->getFilters()->addConditionFromString('status', 99, ComparatorDataType::EQUALS);
+        $data->getSorters()->addFromString('created_on', SortingDirectionsDataType::DESC);
+        $data->getColumns()->addFromExpression('composer_lock');
+        $data->dataRead(1);
+        return $data->isEmpty() ? null : $data->getCellValue('composer_lock', 0);
     }
 
     /**
@@ -573,7 +424,11 @@ PHP;
     {
         $timestamp = date('YmdHis');
         
-        return $this->getVersion($task) . '+' . $timestamp;
+        $version = $this->getVersion($task);
+        if (! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,100}$/D', $version)) {
+            throw new ActionInputError($this, 'Build version must be a filesystem-safe version label.');
+        }
+        return $version . '+' . $timestamp;
 
     } 
     
@@ -648,135 +503,6 @@ PHP;
     }
     
     /**
-     * This function retruns the valid `composer.json` for the current build action.
-     * The function achives this by getting the default `composer.json` from the project data of the current task,
-     * and an custom one, which may be passed as an argument for that specific build action.
-     * If there is a custom json passed for `composer.json` the function returns it, else it will return the default one. 
-     * 
-     * @param TaskInterface $task
-     * @return string
-     */
-    protected function getComposerJson(TaskInterface $task) : string
-    {
-        $defaultComposerJson = $this->getBuildVariantData($task, 'composer_json');
-        $customComposerJson = null;
-        
-        if ($task->hasParameter('composer_json')) {
-            $customComposerJson = $task->getParameter('composer_json');
-        }
-
-        $composerJson = $customComposerJson ? $customComposerJson : ($defaultComposerJson ?? '{}');   
-        if ($this->getProjectData($task, 'build_recipe') === BuildRecipeDataType::COMPOSER_INSTALL_WITH_ASSET_FIX) {
-            $composerJson = $this->getComposerJsonWithAssetFix($composerJson, $task);
-        }
-        return $composerJson;
-    }
-
-    /**
-     * Get JS assets from asset-packagist latest versin cache to avoid CDN issues
-     * 
-     * JavaScript packages are fetched from https://asset-packagist.org - a bridge between Composer, NPM and Bower.
-     * This service has had some glitches in 2026 and did not always provide the correct version information, resulting
-     * in unresolveable version constraints. A workaround was suggested in https://github.com/hiqdev/asset-packagist/issues/181
-     * which solved the issues multiple times. This method here automates that workaround.
-     * 
-     * Technically, the latest cached version of the package is retrieved instead of querying asset-packagist
-     * regularly. This helps if the package was there, but suddenly "disappeared".
-     * 
-     * @link https://github.com/hiqdev/asset-packagist/issues/181
-     * 
-     * @param string $composerJson
-     * @param TaskInterface $task
-     * @return string
-     */
-    protected function getComposerJsonWithAssetFix(string $composerJson, TaskInterface $task) : string
-    {
-        $composerArray = json_decode($composerJson, true);
-        
-        $lockData = DataSheetFactory::createFromObjectIdOrAlias($this->getWorkbench(), 'axenox.Deployer.build');
-        $lockData->getFilters()->addConditionFromString('build_variant', $this->getBuildVariantData($task, 'uid'), ComparatorDataType::EQUALS);
-        $lockData->getFilters()->addConditionFromString('status', 99, ComparatorDataType::EQUALS);
-        $lockData->getSorters()->addFromString('created_on', SortingDirectionsDataType::DESC);
-        $lockCol = $lockData->getColumns()->addFromExpression('composer_lock');
-        $lockData->dataRead(1);
-        $lockJson = $lockCol->getValue(0);
-        $lockArray = json_decode($lockJson, true);
-        
-        $repos = [];
-        foreach ($lockArray['packages'] as $lockPackage) {
-            $packageName = $lockPackage['name'];
-            if (
-                StringDataType::startsWith($packageName, 'npm-asset/') 
-                || StringDataType::startsWith($packageName, 'bower-asset/')
-            ) {
-                $repos[] = [
-                    "type" => "composer",
-                    "url" => "https://cdn.asset-packagist.org/p/{$packageName}/latest.json",
-                    "only" => [
-                        $packageName
-                    ]
-                ];
-            }
-        }
-        // Put the workaround-repos in the front to give them higher priority
-        $composerArray['repositories'] = array_merge($repos, $composerArray['repositories']);
-        return json_encode($composerArray, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    }
-    
-    /**
-     * This function takes a stringifed json and saves it to the `composer.json` in the current projects working directory.
-     * 
-     * @param TaskInterface $task
-     * @param string $projectFolder
-     * @return string
-     */
-    protected function createComposerJson(TaskInterface $task, string $projectFolder) : string
-    {
-        $content = $this->getComposerJson($task);
-        $contentArray = json_decode($content, true);
-        if (! $contentArray) {
-            throw new ActionRuntimeError($this, 'Invalid composer.json detected!');
-        }
-        $contentPretty = json_encode($contentArray, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
-        file_put_contents($this->getBasePath() . $projectFolder . DIRECTORY_SEPARATOR . 'composer.json', $contentPretty);
-        return $content;
-    }
-    
-    /**
-     * This function retruns the valid `auth.json` for the current build action.
-     * The function achives this by getting the default `auth.json` from the project data of the current task,
-     * and an custom one, which may be passed as an argument for that specific build action.
-     * If there is a custom json passed for `auth.json` the function returns it, else it will return the default one. 
-     * 
-     * @param TaskInterface $task
-     * @return string
-     */
-    protected function getComposerAuthJson(TaskInterface $task) : string
-    {
-        /* @var \exface\Core\CommonLogic\UxonObject $authUxon */
-        $authUxon = $this->getApp()->getConfig()->getOption('COMPOSER.AUTH');        
-        $buildAuthJson = $this->getBuildVariantData($task, 'composer_auth_json');
-        if ($buildAuthJson) {
-            $buildAuthUxon = UxonObject::fromJson($buildAuthJson);
-            $authUxon = $authUxon->extend($buildAuthUxon);
-        }
-        return $authUxon->toJson(true);
-    }
-    
-    /**
-     * 
-     * @param TaskInterface $task
-     * @param string $projectFolder
-     * @return string
-     */
-    protected function createComposerAuthJson(TaskInterface $task, string $projectFolder) : string
-    {
-        $content = $this->getComposerAuthJson($task);
-        file_put_contents($this->getBasePath() . $projectFolder . DIRECTORY_SEPARATOR . 'auth.json', $content);
-        return $content;
-    }
-    
-    /**
      *
      * {@inheritdoc}
      * @see iCanBeCalledFromCLI::getCliArguments()
@@ -819,66 +545,4 @@ PHP;
         ];
     }
     
-    /**
-     * deletes all directories and files created in the building process, except the actual build (-directory)
-     * 
-     * @param string $projectFolder
-     */
-    protected function cleanupFiles(string $projectFolder)
-    {
-        $baseAbsPath = $this->getBasePath();
-        $stagedFiles = [
-            $projectFolder . DIRECTORY_SEPARATOR . 'build.php',
-            $projectFolder . DIRECTORY_SEPARATOR . 'composer.json',
-            $projectFolder . DIRECTORY_SEPARATOR . 'composer.lock',
-            $projectFolder . DIRECTORY_SEPARATOR . 'package_bom.json',
-            $projectFolder . DIRECTORY_SEPARATOR . 'auth.json'
-        ];
-        
-        $stagedDirectories = [
-            // .composer folder contains the composer cache. Perhaps it's not bad too keep it...
-            // $baseAbsPath . $projectFolder . DIRECTORY_SEPARATOR . '.composer'
-        ];   
-        
-        //delete files first
-        foreach($stagedFiles as $file){
-            if (file_exists($file)){
-                unlink($file);
-            }
-        }
-        
-        //delete directories last
-        foreach($stagedDirectories as $dir){
-            Filemanager::deleteDir($dir);
-        }
-   
-    }
-    
-    /**
-     * Returns the environment variables needed for the cli to work with symfony.
-     * 
-     * @param string $projectFolder
-     * @return array
-     */
-    protected function getCmdEnvironmentVars(string $projectFolder) : array
-    {
-        $composerHomePath = $this->getComposerHomePath($projectFolder);
-        return [
-            'COMPOSER_HOME' => $composerHomePath,
-        ];
-    }
-    
-    /**
-     * Returns absolute path to .composer file in the projects working directory.
-     * 
-     * Example: `C:\wamp\www\exface\exface\deployer\testHost\.composer`
-     * 
-     * @param string $projectFolder
-     * @return string
-     */
-    protected function getComposerHomePath(string $projectFolder) : string
-    {
-        return $this->getBasePath() . $projectFolder . DIRECTORY_SEPARATOR . '.composer';
-    }
-
 }

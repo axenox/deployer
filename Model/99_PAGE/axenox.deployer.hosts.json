@@ -35,7 +35,7 @@
                 "attribute_alias": "data_connection"
             },
             {
-                "attribute_alias": "deploy_config"
+                "attribute_alias": "prototype_file"
             },
             {
                 "attribute_alias": "uid"
@@ -47,6 +47,9 @@
             },
             {
                 "attribute_alias": "name"
+            },
+            {
+                "attribute_alias": "prototype_file"
             },
             {
                 "attribute_alias": "project__LABEL"

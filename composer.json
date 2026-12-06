@@ -19,7 +19,7 @@
     },
     "autoload": {
         "psr-4": {
-            "\\axenox\\Deployer\\": ""
+            "axenox\\Deployer\\": ""
         },
         "exclude-from-classmap": [
             "/Config/",

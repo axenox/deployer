@@ -137,25 +137,13 @@
                                     },
                                     {
                                         "widget_type": "WidgetGroup",
-                                        "caption": "Deployment",
+                                        "caption": "Installation",
                                         "widgets": [
                                             {
-                                                "attribute_alias": "data_connection",
-                                                "widget_type": "InputComboTable",
-                                                "id": "connection_selector",
-                                                "filters": [
-                                                    {
-                                                        "attribute_alias": "CONNECTOR",
-                                                        "value": "axenox/deployer/DataConnectors/DeployerSshConnector.php",
-                                                        "comparator": "=="
-                                                    }
-                                                ]
+                                                "attribute_alias": "data_connection"
                                             },
                                             {
                                                 "attribute_alias": "path_abs_to_api"
-                                            },
-                                            {
-                                                "attribute_alias": "path_rel_to_releases"
                                             },
                                             {
                                                 "attribute_alias": "operating_system"
@@ -167,14 +155,23 @@
                                     },
                                     {
                                         "widget_type": "WidgetGroup",
-                                        "caption": "Deployment configuration",
+                                        "caption": "Deployment Pipeline",
                                         "width": "max",
                                         "widgets": [
                                             {
+                                                "attribute_alias": "prototype_file",
+                                                "id": "pipeline_prototype_selector",
+                                                "widget_type": "InputComboTable"
+                                            },
+                                            {
                                                 "attribute_alias": "deploy_config",
+                                                "widget_type": "InputUxon",
+                                                "schema": "generic",
+                                                "root_prototype": "=pipeline_prototype_selector",
+                                                "root_object": "axenox.Deployer.host",
                                                 "hide_caption": true,
-                                                "width": "max",
-                                                "height": 14
+                                                "height": 14,
+                                                "width": "max"
                                             }
                                         ]
                                     }
@@ -232,16 +229,7 @@
                         "close_dialog": false,
                         "action": {
                             "alias": "exface.Core.ShowObjectCreateDialog",
-                            "object_alias": "exface.Core.CONNECTION",
-                            "prefill_with_prefill_data": true,
-                            "prefill_data_sheet": {
-                                "object_alias": "exface.Core.CONNECTION",
-                                "rows": [
-                                    {
-                                        "CONNECTOR": "axenox/deployer/DataConnectors/DeployerSshConnector.php"
-                                    }
-                                ]
-                            }
+                            "object_alias": "exface.Core.CONNECTION"
                         }
                     },
                     {

@@ -42,12 +42,6 @@
                             {
                                 "attribute_alias": "host__uid:COUNT",
                                 "caption": "Hosts"
-                            },
-                            {
-                                "attribute_alias": "build_recipe"
-                            },
-                            {
-                                "attribute_alias": "deployment_recipe"
                             }
                         ],
                         "sorters": [

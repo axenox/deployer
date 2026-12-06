@@ -1,5 +1,12 @@
 Version 3 of `axenox.Deployer` replaces procedural recipes with configurable build and deployment pipeline prototypes.
 
+The first implementation phase covers Composer builds and the existing push,
+pull, polling and manual deployment workflows. On-demand container deployment
+is deferred until the release selection and request/callback identity rules are
+agreed. Keep a single updater per pull host: the legacy callback protocol does
+not identify attempts. See the [migration instructions](../../Install/Sql/MySQL/Migrations/3.0/README.md)
+before enabling the new pipelines.
+
 ## Goals
 
 - Remove the `deployer/deployer` dependency.
@@ -234,6 +241,10 @@ Push, pull, manual transfer, Azure manual transfer and on-demand prototypes shar
 
 Directory entries must be relative, bounded to the intended installation paths and non-conflicting. Do not allow traversal, accidental sharing of an entire release or a directory listed as both copied and shared. The installer currently fixes `config`, `releases`, `shared`, `current` and the public `exface` link; those names remain prototype conventions in these examples, not additional path knobs with unverified support.
 
+For the phased release, the unchanged self-extractor receives the fixed relative path `.`. The configured installation root still contains `current`, `releases`, and `shared` directly. The installer skips rewriting `.htaccess` and `web.config` and instead creates or replaces the fixed public link `<installation root>/exface`, pointing to `<installation root>/current`. Verify that `exface` is absent or is the expected symlink before deploying: the legacy installer can delete a real directory at that path. The legacy shell commands require simple path segments without whitespace or shell characters, and the installer memory limit stays fixed at `2G`. New `.phx` files are stored under the project's `.packages` directory; keep the directory and all transfers private because packages can contain application secrets.
+
+Hosts that previously used a nonempty `path_rel_to_releases` / `relative_deploy_path` need a reviewed host migration before their first v3 deployment. For example, a legacy `powerui` path puts `current`, `releases`, `shared`, and `.dep` under `<old root>/powerui`; v3 will not discover them when configured with `<old root>`. Either explicitly select the existing release parent as the v3 root and verify web routing there, or migrate those directories and release history to the intended v3 root and repair any links targeting the old paths. Back up application configuration, shared data, release history and web configuration first. Verify the current and previous releases, shared links, and public routing (including any dependency on the old `exface` link) before deploying. The installer does not perform that migration.
+
 ### Self-extractor with Updater push
 
 Replaces `LocalBldUpdaterPush`. The host's existing connection reference supplies the Updater URL and authentication. 
@@ -246,11 +257,13 @@ Replaces `LocalBldUpdaterPush`. The host's existing connection reference supplie
 }
 ```
 
-Upload errors must produce a failed preparation/transfer outcome with response evidence and manual recovery instructions. Successful upload alone must not be confused with confirmed host installation.
+Push posts multipart field `file1` to the host's configured HTTPS Updater upload endpoint. TLS verification is mandatory (system trust by default, optionally a readable CA bundle on the build server). Upload errors produce a failed transfer outcome with any available response evidence and manual recovery instructions. A 2xx response leaves the deployment awaiting host status: the existing Updater response carries diagnostics, not a reliable, attempt-correlated terminal status.
 
 ### Self-extractor with Updater pull
 
 Replaces `LocalBldUpdaterPull`. Publication uses the existing authenticated facade/host relationship; download URLs and callback credentials are derived, not configured as duplicate UXON strings.
+
+For first use, the action can pass the credential-free `api/deployer/ota/<project_alias>/<host_uid>` endpoint to `setOtaSourceUrl(string $url): void` for display in the deployment log. Set `SELF_UPDATE.SOURCE.URL` on the host to that endpoint, and configure its credentials separately. `LocalBldUpdaterCron` inherits the same instructions.
 
 Typical configuration:
 
@@ -273,7 +286,7 @@ The instructions printed in the end of the deployment must state, that the polli
 
 ### Self-extractor with manual transfer
 
-Replaces `LocalBldUsbSelfExtractor`. This prototype prepares a downloadable package and OS-appropriate transfer, execution and recovery instructions; it does not perform transfer or claim installation success.
+Replaces `LocalBldUsbSelfExtractor`. This prototype prepares a downloadable package and OS-appropriate transfer, execution and recovery instructions; it returns status `67` (awaiting manual installation) without transferring the package or claiming installation success.
 
 ```json
 {
@@ -296,7 +309,7 @@ Replaces `LocalBldAzureAppServiceManualInstall`. Proposed `app_service_name` rep
 }
 ```
 
-The specialization provides ZIP/Kudu guidance and manual host execution instructions. It does not imply automated Azure deployment. Operator-side commands must match the operator's OS, which can differ from both the build server and host OS. Nonstandard Azure cloud domains would need an explicit endpoint design; do not assume this name alone supports every Azure environment.
+The specialization provides ZIP/Kudu guidance and manual host execution instructions, returning status `67` (awaiting manual installation). It does not imply automated Azure deployment. Operator-side commands must match the operator's OS, which can differ from both the build server and host OS. Nonstandard Azure cloud domains would need an explicit endpoint design; do not assume this name alone supports every Azure environment.
 
 ### Self-extractor with on-demand deployment
 

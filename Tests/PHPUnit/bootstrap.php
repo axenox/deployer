@@ -8,7 +8,9 @@ $autoloadCandidates = [
 
 foreach ($autoloadCandidates as $autoload) {
     if (is_file($autoload)) {
-        require_once $autoload;
+        $loader = require $autoload;
+        // Test the working tree even when the shared installation has an older class map.
+        $loader->addPsr4('axenox\\Deployer\\', $packageRoot, true);
         break;
     }
 }

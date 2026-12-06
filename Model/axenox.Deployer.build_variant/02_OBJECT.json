@@ -107,47 +107,32 @@
                 "object_alias": "axenox.Deployer.build_variant",
                 "tabs": [
                     {
-                        "caption": "Composer.json",
+                        "caption": "Build Pipeline",
                         "widgets": [
                             {
-                                "widget_type": "SplitVertical",
-                                "panels": [
-                                    {
-                                        "height": 3,
-                                        "widgets": [
-                                            {
-                                                "attribute_alias": "name"
-                                            },
-                                            {
-                                                "attribute_alias": "description",
-                                                "height": 3
-                                            },
-                                            {
-                                                "attribute_alias": "project"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "caption": "composer.json",
-                                        "widgets": [
-                                            {
-                                                "attribute_alias": "composer_json",
-                                                "height": "100%",
-                                                "hide_caption": true
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                    {
-                        "caption": "auth.json",
-                        "widgets": [
+                                "attribute_alias": "name"
+                            },
                             {
-                                "attribute_alias": "composer_auth_json",
-                                "height": "100%",
-                                "hide_caption": true
+                                "attribute_alias": "description",
+                                "height": 3
+                            },
+                            {
+                                "attribute_alias": "project"
+                            },
+                            {
+                                "attribute_alias": "prototype_file",
+                                "id": "pipeline_prototype_selector",
+                                "widget_type": "InputComboTable"
+                            },
+                            {
+                                "attribute_alias": "config_uxon",
+                                "widget_type": "InputUxon",
+                                "schema": "generic",
+                                "root_prototype": "=pipeline_prototype_selector",
+                                "root_object": "axenox.Deployer.build_variant",
+                                "hide_caption": true,
+                                "height": 14,
+                                "width": "max"
                             }
                         ]
                     }

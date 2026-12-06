@@ -85,7 +85,7 @@ class DeployLicensesConfigTest extends TestCase
     {
         $project = ['licenses' => ['Commercial' => ['license_text' => 'Project terms']]];
         self::assertSame(
-            ['default_app_config' => ['Licenses.config.json' => ['packages' => [], 'licenses' => [[
+            ['config' => ['Licenses.config.json' => ['packages' => [], 'licenses' => [[
                 'name' => 'Commercial', 'text' => 'Project terms'
             ]]]]],
             $this->merge([], json_encode($project))

@@ -1,9 +1,7 @@
 <?php 
 namespace axenox\Deployer\Actions\Traits;
 
-use exface\Core\DataTypes\ComparatorDataType;
-use exface\Core\Exceptions\Actions\ActionInputMissingError;
-use exface\Core\Factories\DataSheetFactory;
+use exface\Core\Exceptions\Actions\ActionInputError;
 use exface\Core\Interfaces\Tasks\TaskInterface;
 use exface\Core\DataTypes\FilePathDataType;
 
@@ -43,7 +41,11 @@ trait BuildProjectTrait{
     protected function getProjectFolderRelativePath(TaskInterface $task) : string
     {
         if ($this->projectFolder === null) {
-            $this->projectFolder = FilePathDataType::normalize($this->getApp()->getConfig()->getOption('PROJECTS_FOLDER_RELATIVE_TO_BASE'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $this->getProjectData($task, 'alias');
+            $alias = $this->getProjectData($task, 'alias');
+            if (! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/D', $alias) || str_ends_with($alias, '.')) {
+                throw new ActionInputError($this, 'The project requires a filesystem-safe alias.');
+            }
+            $this->projectFolder = FilePathDataType::normalize($this->getApp()->getConfig()->getOption('PROJECTS_FOLDER_RELATIVE_TO_BASE'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $alias;
         }
         return $this->projectFolder;
     }

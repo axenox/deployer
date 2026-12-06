@@ -11,6 +11,10 @@ This package is an additional app for the no-code platform for business web apps
 The platform core is available in `vendor/exface/core`. All [core instructions](../../../exface/core/.github/copilot-instructions.md) apply to this package as well!
 
 Always follow our [PHP](../../../exface/Core/Docs/developer_docs/code_conventions/PHP/Conventions.md) guidelines when writing code. 
+-
+## Development rules
+
+- When adding classes and methods or making significant code changes, always run the Core "Workbench code reviewer" agent, fix findings and run it again to make sure your code fits our standards.
 
 ## Objectives
 
@@ -94,4 +98,4 @@ Although it was planned to automate this too, we never did it. It turned out, th
 
 As long as a connection between the host and the build server is possible, the host must send all installation script output to the build server. It is the visible in the deployment log. 
 
-This is extremely important in order to enable build managers to quickly analyze the csuse of issues. Most recipes will send every output line immediately to the build server. This makes it possible to determine the exact moment of an issue remotely - event of it caused the installation to break cometely. 
+This is extremely important in order to enable build managers to quickly analyze the csuse of issues. Most recipes will send every output line immediately to the build server. This makes it possible to determine the exact moment of an issue remotely - event of it caused the installation to break cometely.
