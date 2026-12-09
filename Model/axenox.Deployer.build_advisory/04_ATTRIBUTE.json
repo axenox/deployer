@@ -191,9 +191,9 @@
         {
             "_EXPORT_SUMMARY": "Build [build]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-09 16:18:41",
+            "MODIFIED_ON": "2026-12-09 10:57:01",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
-            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1894c945e54de894c025041000001",
             "SORTABLEFLAG": 1,
             "FILTERABLEFLAG": 1,
@@ -241,9 +241,9 @@
         {
             "_EXPORT_SUMMARY": "Advisory [advisory]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-09 16:18:41",
+            "MODIFIED_ON": "2026-12-09 10:57:01",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
-            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f19c79945e860c9c79025041000001",
             "SORTABLEFLAG": 1,
             "FILTERABLEFLAG": 1,
@@ -289,11 +289,11 @@
             "CUSTOM_DATA_TYPE": null
         },
         {
-            "_EXPORT_SUMMARY": "Installed version [version]",
+            "_EXPORT_SUMMARY": "Installed [version]",
             "CREATED_ON": "2026-10-12 07:42:55",
-            "MODIFIED_ON": "2026-10-12 07:43:21",
+            "MODIFIED_ON": "2026-12-09 10:57:01",
             "CREATED_BY_USER": "0x11eba2828d04fc0aa282025041000001",
-            "MODIFIED_BY_USER": "0x00000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f19d6dc63881129d6d025041000001",
             "SORTABLEFLAG": 1,
             "FILTERABLEFLAG": 1,
@@ -307,8 +307,8 @@
             "COPY_WITH_RELATED_OBJECT": null,
             "DELETE_WITH_RELATED_OBJECT": null,
             "DEFAULT_DISPLAY_UXON": null,
-            "COMMENTS": null,
-            "NAME": "Installed version",
+            "COMMENTS": "",
+            "NAME": "Installed",
             "RELATION_CARDINALITY": "",
             "TYPE": "D",
             "COPYABLEFLAG": 1,
@@ -330,10 +330,10 @@
             "SORTERPOS": null,
             "SORTERDIR": null,
             "RELATED_OBJ_ATTR": null,
-            "SHORT_DESCRIPTION": "",
+            "SHORT_DESCRIPTION": "Version included in the build",
             "DATA_ADDRESS_PROPS": null,
-            "DEFAULT_VALUE": null,
-            "FIXED_VALUE": null,
+            "DEFAULT_VALUE": "",
+            "FIXED_VALUE": "",
             "CUSTOM_DATA_TYPE": {
                 "length_max": 100
             }
@@ -341,9 +341,9 @@
         {
             "_EXPORT_SUMMARY": "BOM URN [bom_urn]",
             "CREATED_ON": "2026-10-30 13:57:16",
-            "MODIFIED_ON": "2026-10-30 13:57:16",
+            "MODIFIED_ON": "2026-12-09 10:57:01",
             "CREATED_BY_USER": "0x11eba2828d04fc0aa282025041000001",
-            "MODIFIED_BY_USER": "0x11eba2828d04fc0aa282025041000001",
+            "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f18f7f6ed85eb88f7f025041000001",
             "SORTABLEFLAG": 1,
             "FILTERABLEFLAG": 1,
@@ -357,7 +357,7 @@
             "COPY_WITH_RELATED_OBJECT": null,
             "DELETE_WITH_RELATED_OBJECT": null,
             "DEFAULT_DISPLAY_UXON": null,
-            "COMMENTS": null,
+            "COMMENTS": "",
             "NAME": "BOM URN",
             "RELATION_CARDINALITY": "",
             "TYPE": "D",
@@ -382,8 +382,8 @@
             "RELATED_OBJ_ATTR": null,
             "SHORT_DESCRIPTION": "Affected package identity: ecosystem:package:version. Unknown versions retain an empty final segment.",
             "DATA_ADDRESS_PROPS": null,
-            "DEFAULT_VALUE": null,
-            "FIXED_VALUE": null,
+            "DEFAULT_VALUE": "",
+            "FIXED_VALUE": "",
             "CUSTOM_DATA_TYPE": {
                 "length_max": 512
             }

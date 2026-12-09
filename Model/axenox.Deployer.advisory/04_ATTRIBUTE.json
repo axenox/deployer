@@ -189,9 +189,9 @@
     ],
     "rows": [
         {
-            "_EXPORT_SUMMARY": "Versions affected [versions_affected]",
+            "_EXPORT_SUMMARY": "Affected [versions_affected]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f180f4945b074880f4025041000001",
@@ -208,7 +208,7 @@
             "DELETE_WITH_RELATED_OBJECT": null,
             "DEFAULT_DISPLAY_UXON": null,
             "COMMENTS": "",
-            "NAME": "Versions affected",
+            "NAME": "Affected",
             "RELATION_CARDINALITY": "",
             "TYPE": "D",
             "COPYABLEFLAG": 1,
@@ -230,7 +230,7 @@
             "SORTERPOS": null,
             "SORTERDIR": null,
             "RELATED_OBJ_ATTR": null,
-            "SHORT_DESCRIPTION": "",
+            "SHORT_DESCRIPTION": "Versions affected by this advisory",
             "DATA_ADDRESS_PROPS": null,
             "DEFAULT_VALUE": "",
             "FIXED_VALUE": "",
@@ -239,9 +239,9 @@
             }
         },
         {
-            "_EXPORT_SUMMARY": "Details url [details_url]",
+            "_EXPORT_SUMMARY": "Details URL [details_url]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f18ba7945af0b48ba7025041000001",
@@ -258,7 +258,7 @@
             "DELETE_WITH_RELATED_OBJECT": null,
             "DEFAULT_DISPLAY_UXON": null,
             "COMMENTS": "",
-            "NAME": "Details url",
+            "NAME": "Details URL",
             "RELATION_CARDINALITY": "",
             "TYPE": "D",
             "COPYABLEFLAG": 1,
@@ -291,7 +291,7 @@
         {
             "_EXPORT_SUMMARY": "Level [level]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f19614945a811a9614025041000001",
@@ -339,7 +339,7 @@
         {
             "_EXPORT_SUMMARY": "Package [package]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f19d99945ada849d99025041000001",
@@ -389,7 +389,7 @@
         {
             "_EXPORT_SUMMARY": "Type [type]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1a422945a59d8a422025041000001",
@@ -435,9 +435,9 @@
             "CUSTOM_DATA_TYPE": null
         },
         {
-            "_EXPORT_SUMMARY": "Version fixed [version_fixed]",
+            "_EXPORT_SUMMARY": "Fixed in [version_fixed]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-16 09:11:00",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1a741945b1cf6a741025041000001",
@@ -454,7 +454,7 @@
             "DELETE_WITH_RELATED_OBJECT": 0,
             "DEFAULT_DISPLAY_UXON": null,
             "COMMENTS": "",
-            "NAME": "Version fixed",
+            "NAME": "Fixed in",
             "RELATION_CARDINALITY": "",
             "TYPE": "D",
             "COPYABLEFLAG": 1,
@@ -476,7 +476,7 @@
             "SORTERPOS": null,
             "SORTERDIR": "",
             "RELATED_OBJ_ATTR": null,
-            "SHORT_DESCRIPTION": "",
+            "SHORT_DESCRIPTION": "Minimum version required to mitigate the issue",
             "DATA_ADDRESS_PROPS": null,
             "DEFAULT_VALUE": "",
             "FIXED_VALUE": "",
@@ -487,7 +487,7 @@
         {
             "_EXPORT_SUMMARY": "Public ID [public_id]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1a8d0945a2b5ca8d0025041000001",
@@ -537,7 +537,7 @@
         {
             "_EXPORT_SUMMARY": "Name [name]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1aa369459e124aa36025041000001",
@@ -587,7 +587,7 @@
         {
             "_EXPORT_SUMMARY": "Remediation [remediation]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1b58c945ac54eb58c025041000001",
@@ -637,7 +637,7 @@
         {
             "_EXPORT_SUMMARY": "Description [description]",
             "CREATED_ON": "2026-10-07 13:31:03",
-            "MODIFIED_ON": "2026-10-12 08:29:23",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x31000000000000000000000000000000",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1bc3a945aa2e4bc3a025041000001",
@@ -687,9 +687,9 @@
         {
             "_EXPORT_SUMMARY": "Ecosystem [ecosystem]",
             "CREATED_ON": "2026-10-12 11:38:53",
-            "MODIFIED_ON": "2026-10-12 11:43:48",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x11eba2828d04fc0aa282025041000001",
-            "MODIFIED_BY_USER": "0x31000000000000000000000000000000",
+            "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f19e9abc959d229e9a025041000001",
             "SORTABLEFLAG": 1,
             "FILTERABLEFLAG": 1,
@@ -737,9 +737,9 @@
         {
             "_EXPORT_SUMMARY": "Bundled in [bundled_in_urn]",
             "CREATED_ON": "2026-11-05 17:01:03",
-            "MODIFIED_ON": "2026-11-05 17:01:03",
+            "MODIFIED_ON": "2026-12-09 11:02:46",
             "CREATED_BY_USER": "0x11eba2828d04fc0aa282025041000001",
-            "MODIFIED_BY_USER": "0x11eba2828d04fc0aa282025041000001",
+            "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f1af791a076b56af79025041000001",
             "SORTABLEFLAG": 1,
             "FILTERABLEFLAG": 1,
@@ -753,7 +753,7 @@
             "COPY_WITH_RELATED_OBJECT": null,
             "DELETE_WITH_RELATED_OBJECT": null,
             "DEFAULT_DISPLAY_UXON": null,
-            "COMMENTS": null,
+            "COMMENTS": "",
             "NAME": "Bundled in",
             "RELATION_CARDINALITY": "",
             "TYPE": "D",
@@ -778,8 +778,8 @@
             "RELATED_OBJ_ATTR": null,
             "SHORT_DESCRIPTION": "URN of the owning bundle; update this dependency through the bundle rather than separately.",
             "DATA_ADDRESS_PROPS": null,
-            "DEFAULT_VALUE": null,
-            "FIXED_VALUE": null,
+            "DEFAULT_VALUE": "",
+            "FIXED_VALUE": "",
             "CUSTOM_DATA_TYPE": {
                 "length_max": 512
             }
