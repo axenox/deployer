@@ -557,7 +557,7 @@
         {
             "_EXPORT_SUMMARY": "Build: Build log [BuildLogDialog]",
             "CREATED_ON": "2026-11-05 14:13:11",
-            "MODIFIED_ON": "2026-11-05 14:42:36",
+            "MODIFIED_ON": "2026-12-17 07:42:11",
             "CREATED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "MODIFIED_BY_USER": "0x11ea11bb12970e55882500505689aada",
             "UID": "0x11f18e9ca6b16b968e9c005056be9857",
@@ -596,6 +596,9 @@
                                     "attribute_alias": "project__LABEL"
                                 },
                                 {
+                                    "attribute_alias": "build_datetime"
+                                },
+                                {
                                     "attribute_alias": "version"
                                 },
                                 {
@@ -624,6 +627,10 @@
                                 }
                             ],
                             "sorters": [
+                                {
+                                    "attribute_alias": "project__LABEL",
+                                    "direction": "asc"
+                                },
                                 {
                                     "attribute_alias": "build_datetime",
                                     "direction": "desc"
