@@ -129,4 +129,22 @@ class ComposerAuthJsonSchema implements UxonSchemaInterface
     {
         return null;
     }
+    
+    /**
+     * 
+     * {@inheritDoc}
+     * @see \exface\Core\Interfaces\UxonSchemaInterface::getPrototypeDetails()
+     */
+    public function getPrototypeDetails(UxonObject $uxon, array $path, string $rootPrototypeClass = null) : array
+    {
+        // This schema describes a plain JSON file and has no annotated prototype classes
+        return [
+            'alias' => static::getSchemaName(),
+            'prototype' => '\\' . static::class,
+            'prototype_schema' => static::getSchemaName(),
+            'properties' => [],
+            'title' => static::getSchemaName(),
+            'description' => ''
+        ];
+    }
 }
