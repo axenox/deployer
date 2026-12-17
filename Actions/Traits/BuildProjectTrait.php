@@ -10,7 +10,7 @@ use exface\Core\DataTypes\FilePathDataType;
 
 trait BuildProjectTrait{
     
-    private $timeout = 900;
+    private $timeout = 60*20;
     
     private $projectFolder = null;
     
